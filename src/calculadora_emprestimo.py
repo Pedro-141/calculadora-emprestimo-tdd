@@ -6,13 +6,18 @@ class EmprestimoNegadoError(Exception):
 
 
 class CalculadoraEmprestimo:
-    """Gerencia elegibilidade de empréstimos em uma biblioteca universitária."""
+    """Gerencia elegibilidade de empréstimos e cálculo de multas na biblioteca."""
 
     _REGRAS_PERFIL = {
         "graduacao": {"limite_livros": 3, "prazo_dias": 15},
         "pos_graduacao": {"limite_livros": 5, "prazo_dias": 30},
         "professor": {"limite_livros": 10, "prazo_dias": 45},
     }
+    _DIAS_ISENCAO = 3
+    _DIAS_FAIXA_INTERMEDIARIA = 10
+    _VALOR_DIA_INTERMEDIARIO = 2.50
+    _VALOR_DIA_EXCEDENTE = 5.00
+    _TETO_MULTA = 150.00
 
     def validar_emprestimo(
         self,
@@ -46,4 +51,21 @@ class CalculadoraEmprestimo:
 
     def calcular_multa(self, dias_atraso: int, perfil: str) -> float:
         """Calcula o valor da multa por dias de atraso."""
-        raise NotImplementedError("RF02 ainda não implementado.")
+        if perfil not in self._REGRAS_PERFIL:
+            raise ValueError("Perfil de usuário nulo ou desconhecido.")
+
+        if dias_atraso < 0:
+            raise ValueError("A quantidade de dias de atraso não pode ser negativa.")
+
+        if dias_atraso <= self._DIAS_ISENCAO:
+            return 0.0
+
+        if dias_atraso <= self._DIAS_FAIXA_INTERMEDIARIA:
+            return dias_atraso * self._VALOR_DIA_INTERMEDIARIO
+
+        dias_excedentes = dias_atraso - self._DIAS_FAIXA_INTERMEDIARIA
+        multa = (
+            self._DIAS_FAIXA_INTERMEDIARIA * self._VALOR_DIA_INTERMEDIARIO
+            + dias_excedentes * self._VALOR_DIA_EXCEDENTE
+        )
+        return min(multa, self._TETO_MULTA)
