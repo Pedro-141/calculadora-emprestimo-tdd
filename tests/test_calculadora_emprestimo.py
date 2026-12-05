@@ -1,4 +1,4 @@
-"""Testes unitários para o componente CalculadoraEmprestimo (RF01)."""
+"""Testes unitários para o componente CalculadoraEmprestimo (RF01 e RF02)."""
 
 import pytest
 
@@ -237,6 +237,207 @@ class TestElegibilidadeEmprestimo:
         # Act
         with pytest.raises(ValueError) as exc_info:
             calculadora.validar_emprestimo("graduacao", 0, -1, False)
+
+        # Assert
+        assert exc_info.type is ValueError
+
+
+class TestCalculoMulta:
+    """Casos de teste de Partição de Equivalência e Valor Limite para RF02."""
+
+    # --- Faixa de isenção (0 a 3 dias: R$ 0,00) ---
+
+    def test_multa_zero_dias_retorna_isencao(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(0, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(0.0)
+
+    def test_multa_tres_dias_limite_isencao_retorna_zero(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(3, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(0.0)
+
+    # --- Faixa intermediária (4 a 10 dias: R$ 2,50/dia desde o 1º dia) ---
+
+    def test_multa_quatro_dias_inicio_faixa_intermediaria(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(4, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(10.0)
+
+    def test_multa_sete_dias_faixa_intermediaria(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(7, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(17.5)
+
+    def test_multa_dez_dias_limite_superior_faixa_intermediaria(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(10, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(25.0)
+
+    # --- Faixa progressiva (> 10 dias: R$ 2,50 nos 10 primeiros + R$ 5,00/dia excedente) ---
+
+    def test_multa_onze_dias_inicio_faixa_progressiva(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(11, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(30.0)
+
+    def test_multa_vinte_dias_faixa_progressiva(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(20, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(75.0)
+
+    # --- Fronteiras do teto máximo (R$ 150,00 atingido em 35 dias) ---
+
+    def test_multa_trinta_e_quatro_dias_anterior_ao_teto(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(34, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(145.0)
+
+    def test_multa_trinta_e_cinco_dias_ponto_exato_do_teto(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(35, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(150.0)
+
+    def test_multa_trinta_e_seis_dias_posterior_ao_teto_aplica_limite(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(36, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(150.0)
+
+    def test_multa_cem_dias_acima_do_teto_aplica_limite_maximo(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(100, "graduacao")
+
+        # Assert
+        assert multa == pytest.approx(150.0)
+
+    # --- Validação de outros perfis válidos (fórmula idêntica) ---
+
+    def test_multa_perfil_pos_graduacao_mesma_formula(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(11, "pos_graduacao")
+
+        # Assert
+        assert multa == pytest.approx(30.0)
+
+    def test_multa_perfil_professor_mesma_formula(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        multa = calculadora.calcular_multa(11, "professor")
+
+        # Assert
+        assert multa == pytest.approx(30.0)
+
+    # --- Entradas Inválidas (ValueError) ---
+
+    def test_multa_dias_negativos_limite_menos_um_lanca_value_error(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        with pytest.raises(ValueError) as exc_info:
+            calculadora.calcular_multa(-1, "graduacao")
+
+        # Assert
+        assert exc_info.type is ValueError
+
+    def test_multa_dias_negativos_lanca_value_error(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        with pytest.raises(ValueError) as exc_info:
+            calculadora.calcular_multa(-10, "professor")
+
+        # Assert
+        assert exc_info.type is ValueError
+
+    def test_multa_perfil_nulo_lanca_value_error(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        with pytest.raises(ValueError) as exc_info:
+            calculadora.calcular_multa(5, None)
+
+        # Assert
+        assert exc_info.type is ValueError
+
+    def test_multa_perfil_desconhecido_lanca_value_error(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        with pytest.raises(ValueError) as exc_info:
+            calculadora.calcular_multa(5, "visitante")
+
+        # Assert
+        assert exc_info.type is ValueError
+
+    def test_multa_perfil_vazio_lanca_value_error(self):
+        # Arrange
+        calculadora = CalculadoraEmprestimo()
+
+        # Act
+        with pytest.raises(ValueError) as exc_info:
+            calculadora.calcular_multa(5, "")
 
         # Assert
         assert exc_info.type is ValueError

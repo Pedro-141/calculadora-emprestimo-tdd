@@ -43,3 +43,7 @@ class CalculadoraEmprestimo:
             )
 
         return regra["prazo_dias"]
+
+    def calcular_multa(self, dias_atraso: int, perfil: str) -> float:
+        """Calcula o valor da multa por dias de atraso."""
+        raise NotImplementedError("RF02 ainda não implementado.")
