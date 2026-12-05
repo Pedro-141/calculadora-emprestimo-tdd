@@ -19,6 +19,23 @@ class CalculadoraEmprestimo:
     _VALOR_DIA_EXCEDENTE = 5.00
     _TETO_MULTA = 150.00
 
+    def _obter_regra_perfil(self, perfil: str) -> dict[str, int]:
+        """Valida o perfil informado e retorna suas regras de limite e prazo."""
+        if perfil not in self._REGRAS_PERFIL:
+            raise ValueError("Perfil de usuário nulo ou desconhecido.")
+        return self._REGRAS_PERFIL[perfil]
+
+    @staticmethod
+    def _validar_quantidades_emprestimo(
+        livros_atuais: int,
+        livros_solicitados: int,
+    ) -> None:
+        """Valida se as quantidades de livros informadas para empréstimo são válidas."""
+        if livros_atuais < 0:
+            raise ValueError("A quantidade de livros atuais não pode ser negativa.")
+        if livros_solicitados <= 0:
+            raise ValueError("A quantidade de livros solicitados deve ser positiva.")
+
     def validar_emprestimo(
         self,
         perfil: str,
@@ -27,21 +44,14 @@ class CalculadoraEmprestimo:
         possui_pendencias: bool,
     ) -> int:
         """Valida um novo empréstimo e retorna o prazo de devolução em dias."""
-        if perfil not in self._REGRAS_PERFIL:
-            raise ValueError("Perfil de usuário nulo ou desconhecido.")
-
-        if livros_atuais < 0:
-            raise ValueError("A quantidade de livros atuais não pode ser negativa.")
-
-        if livros_solicitados <= 0:
-            raise ValueError("A quantidade de livros solicitados deve ser positiva.")
+        regra = self._obter_regra_perfil(perfil)
+        self._validar_quantidades_emprestimo(livros_atuais, livros_solicitados)
 
         if possui_pendencias:
             raise EmprestimoNegadoError(
                 "Empréstimo recusado: usuário possui pendências financeiras ou atrasos."
             )
 
-        regra = self._REGRAS_PERFIL[perfil]
         if livros_atuais + livros_solicitados > regra["limite_livros"]:
             raise EmprestimoNegadoError(
                 "Empréstimo recusado: limite de livros simultâneos excedido."
@@ -51,8 +61,7 @@ class CalculadoraEmprestimo:
 
     def calcular_multa(self, dias_atraso: int, perfil: str) -> float:
         """Calcula o valor da multa por dias de atraso."""
-        if perfil not in self._REGRAS_PERFIL:
-            raise ValueError("Perfil de usuário nulo ou desconhecido.")
+        self._obter_regra_perfil(perfil)
 
         if dias_atraso < 0:
             raise ValueError("A quantidade de dias de atraso não pode ser negativa.")
